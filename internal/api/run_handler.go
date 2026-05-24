@@ -1,0 +1,74 @@
+package api
+
+import (
+	"encoding/json"
+	"net/http"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/aditya-191005/goboxd/internal/models"
+	"github.com/aditya-191005/goboxd/internal/validation"
+)
+
+func RunHandler(ctx *AppContext) http.HandlerFunc {
+
+	return func(w http.ResponseWriter, r *http.Request) {
+
+		var req models.RunRequest
+
+		// Parse JSON request
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+
+			WriteError(
+				w,
+				http.StatusBadRequest,
+				"invalid_json",
+				"invalid json body",
+			)
+
+			return
+		}
+
+		// Validate request
+		if err := validation.ValidateRunRequest(&req); err != nil {
+
+			WriteError(
+				w,
+				http.StatusBadRequest,
+				"validation_error",
+				err.Error(),
+			)
+
+			return
+		}
+
+		// Validate language exists
+		if _, exists := ctx.Registry[req.Language]; !exists {
+
+			WriteError(
+				w,
+				http.StatusBadRequest,
+				"unknown_language",
+				"language not configured",
+			)
+
+			return
+		}
+
+		// CREATE JOB
+		job := models.Job{
+			ID:        uuid.NewString(),
+			Request:   req,
+			CreatedAt: time.Now(),
+		}
+
+		// ENQUEUE JOB
+		ctx.Queue.Jobs <- job
+
+		// RESPONSE
+		WriteJSON(w, http.StatusOK, map[string]string{
+			"status": "queued",
+		})
+	}
+}

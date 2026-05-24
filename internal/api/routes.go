@@ -6,7 +6,7 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-func Routes() http.Handler {
+func Routes(ctx *AppContext) http.Handler {
 
 	r := chi.NewRouter()
 
@@ -15,6 +15,8 @@ func Routes() http.Handler {
 			"status": "ok",
 		})
 	})
+
+	r.Post("/run", RunHandler(ctx))
 
 	return r
 }

@@ -22,3 +22,4 @@ type Limits struct {
 	MemoryKB    int `yaml:"memory_kb"`
 	MaxProcesses int `yaml:"max_processes"`
 }
+type LanguageRegistry map[string]Language
