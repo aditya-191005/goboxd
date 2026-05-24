@@ -14,10 +14,11 @@ import (
 func RunHandler(ctx *AppContext) http.HandlerFunc {
 
 	return func(w http.ResponseWriter, r *http.Request) {
-
+		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 		var req models.RunRequest
 
 		// Parse JSON request
+		
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 
 			WriteError(
