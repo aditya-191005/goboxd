@@ -3,16 +3,38 @@ package main
 import (
 	"net/http"
 
-	"github.com/go-chi/chi/v5"
+	"github.com/aditya-191005/goboxd/internal/api"
+	"github.com/aditya-191005/goboxd/internal/config"
+	"github.com/aditya-191005/goboxd/internal/util"
 )
 
 func main() {
-	r := chi.NewRouter()
 
-	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{"status":"ok"}`))
-	})
+	logger := util.NewLogger()
 
-	http.ListenAndServe(":8080", r)
+	cfg, err := config.LoadConfig("configs/languages.yaml")
+	if err != nil {
+		logger.Fatal().
+			Err(err).
+			Msg("failed to load config")
+	}
+
+	logger.Info().
+		Int("languages", len(cfg.Languages)).
+		Msg("config loaded")
+
+	r := api.Routes()
+
+	handler := api.LoggingMiddleware(logger)(
+		api.RecoveryMiddleware(logger)(r),
+	)
+
+	logger.Info().
+		Msg("server starting on :8080")
+
+	if err := http.ListenAndServe(":8080", handler); err != nil {
+		logger.Fatal().
+			Err(err).
+			Msg("server crashed")
+	}
 }
