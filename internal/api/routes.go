@@ -17,6 +17,6 @@ func Routes(ctx *AppContext) http.Handler {
 	})
 
 	r.Post("/run", RunHandler(ctx))
-
+	r.Get("/jobs/{id}", JobHandler(ctx))
 	return r
 }

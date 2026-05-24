@@ -63,13 +63,17 @@ func RunHandler(ctx *AppContext) http.HandlerFunc {
 			Request:   req,
 			CreatedAt: time.Now(),
 		}
-
+		ctx.Store.Set(job.ID, models.JobResult{
+			ID:     job.ID,
+			Status: models.JobQueued,
+		})
 		// ENQUEUE JOB
 		ctx.Queue.Jobs <- job
 
 		// RESPONSE
 		WriteJSON(w, http.StatusOK, map[string]string{
 			"status": "queued",
+			"job_id": job.ID,
 		})
 	}
 }

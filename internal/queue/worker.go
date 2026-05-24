@@ -3,6 +3,7 @@ package queue
 import (
 	"github.com/rs/zerolog"
 
+	"github.com/aditya-191005/goboxd/internal/models"
 	"github.com/aditya-191005/goboxd/internal/sandbox"
 )
 
@@ -17,6 +18,12 @@ func (q *Queue) StartWorkers(count int, logger zerolog.Logger) {
 				Msg("worker started")
 
 			for job := range q.Jobs {
+
+				// Update status → running
+				q.Store.Set(job.ID, models.JobResult{
+					ID:     job.ID,
+					Status: models.JobRunning,
+				})
 
 				logger.Info().
 					Str("job_id", job.ID).
@@ -56,18 +63,30 @@ func (q *Queue) StartWorkers(count int, logger zerolog.Logger) {
 				// Run first test case
 				test := job.Request.Tests[0]
 
-				// Execute Python code with stdin
+				// Execute inside Docker sandbox
 				result := sandbox.ExecutePythonDocker(
 					workspace,
 					sourcePath,
 					test.Stdin,
 				)
 
-				// Compare expected vs actual output
+				// Compare outputs
 				passed := sandbox.OutputsMatch(
 					test.ExpectedStdout,
 					result.Stdout,
 				)
+
+				// Store completed result
+				q.Store.Set(job.ID, models.JobResult{
+					ID:       job.ID,
+					Status:   models.JobCompleted,
+					Passed:   passed,
+					Stdout:   result.Stdout,
+					Stderr:   result.Stderr,
+					ExitCode: result.ExitCode,
+					Error:    result.Error,
+					Result:   result,
+				})
 
 				logger.Info().
 					Str("job_id", job.ID).
