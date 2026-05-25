@@ -30,7 +30,11 @@ func main() {
 	resultStore := store.New()
 
 	// Create worker queue
-	jobQueue := queue.New(100, resultStore)
+	jobQueue := queue.New(
+		100,
+		resultStore,
+		registry,
+	)
 
 	// Start workers
 	jobQueue.StartWorkers(4, logger)

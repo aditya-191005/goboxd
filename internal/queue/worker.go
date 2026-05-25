@@ -43,10 +43,13 @@ func (q *Queue) StartWorkers(count int, logger zerolog.Logger) {
 
 				defer sandbox.CleanupWorkspace(workspace)
 
+				// Get language runtime config
+				language := q.Registry[job.Request.Language]
+
 				// Write source file
-				sourcePath, err := sandbox.WriteSourceFile(
+				_, err = sandbox.WriteSourceFile(
 					workspace,
-					"solution.py",
+					language.Filename,
 					job.Request.Source,
 				)
 
@@ -66,9 +69,9 @@ func (q *Queue) StartWorkers(count int, logger zerolog.Logger) {
 				// Execute ALL testcases
 				for index, test := range job.Request.Tests {
 
-					result := sandbox.ExecutePythonDocker(
+					result := sandbox.ExecuteContainerized(
+						language,
 						workspace,
-						sourcePath,
 						test.Stdin,
 					)
 

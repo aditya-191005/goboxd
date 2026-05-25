@@ -1,25 +1,41 @@
 package config
 
-type Config struct {
-	Languages []Language `yaml:"languages"`
-}
+import (
+	"os"
+
+	"gopkg.in/yaml.v3"
+)
 
 type Language struct {
-	ID               string     `yaml:"id"`
-	Name             string     `yaml:"name"`
-	SourceFilename   string     `yaml:"source_filename"`
-	Run              RunConfig  `yaml:"run"`
+	Name     string   `yaml:"name"`
+	Image    string   `yaml:"image"`
+	Filename string   `yaml:"filename"`
+	Run      []string `yaml:"run"`
 }
 
-type RunConfig struct {
-	Cmd    string   `yaml:"cmd"`
-	Args   []string `yaml:"args"`
-	Limits Limits   `yaml:"limits"`
+type Config struct {
+	Languages map[string]Language `yaml:"languages"`
 }
 
-type Limits struct {
-	WallTimeS   int `yaml:"wall_time_s"`
-	MemoryKB    int `yaml:"memory_kb"`
-	MaxProcesses int `yaml:"max_processes"`
-}
 type LanguageRegistry map[string]Language
+
+func LoadConfig(path string) (*Config, error) {
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+
+	var cfg Config
+
+	err = yaml.Unmarshal(data, &cfg)
+	if err != nil {
+		return nil, err
+	}
+
+	return &cfg, nil
+}
+
+func BuildRegistry(cfg *Config) LanguageRegistry {
+	return cfg.Languages
+}
