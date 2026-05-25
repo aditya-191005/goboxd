@@ -273,3 +273,13 @@ Suggested observing worker distribution behavior, concurrent execution stability
 ### What we used / didn't use
 Used concurrent stress testing to validate worker pool scheduling, queue buffering behavior, and async API responsiveness under load.
 
+## 2026-05-25 · Hardening Docker sandbox runtime
+
+### Prompt
+Asked AI how to strengthen sandbox security after implementing nsjail-supervised execution.
+
+### Response summary
+Suggested adding readonly filesystem enforcement, PID limits, no-new-privileges, tmpfs isolation, and stricter Docker runtime controls while balancing compatibility requirements for nested sandbox execution.
+
+### What we used / didn't use
+Used readonly filesystem mode, PID limits, tmpfs isolation, and no-new-privileges. Initially attempted full Linux capability dropping, but removed it after identifying compatibility conflicts with nsjail process security initialization.

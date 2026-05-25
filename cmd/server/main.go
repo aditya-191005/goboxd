@@ -37,7 +37,14 @@ func main() {
 	)
 
 	// Start workers
-	jobQueue.StartWorkers(4, logger)
+	for i := 0; i < 4; i++ {
+		go queue.StartWorker(
+			i,
+			jobQueue,
+			registry,
+			logger,
+		)
+	}
 
 	// App dependencies
 	appCtx := &api.AppContext{

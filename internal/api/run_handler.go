@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-
+	"github.com/aditya-191005/goboxd/internal/metrics"
 	"github.com/aditya-191005/goboxd/internal/models"
 	"github.com/aditya-191005/goboxd/internal/validation"
 )
@@ -68,6 +68,7 @@ func RunHandler(ctx *AppContext) http.HandlerFunc {
 			Status: models.JobQueued,
 		})
 		// ENQUEUE JOB
+		metrics.IncrementTotalJobs()
 		ctx.Queue.Jobs <- job
 
 		// RESPONSE

@@ -1,132 +1,140 @@
 package queue
 
 import (
-	"github.com/rs/zerolog"
+	"strings"
 
+	"github.com/aditya-191005/goboxd/internal/config"
+	"github.com/aditya-191005/goboxd/internal/metrics"
 	"github.com/aditya-191005/goboxd/internal/models"
 	"github.com/aditya-191005/goboxd/internal/sandbox"
+
+	"github.com/rs/zerolog"
 )
 
-func (q *Queue) StartWorkers(count int, logger zerolog.Logger) {
+func StartWorker(
+	id int,
+	q *Queue,
+	registry map[string]config.Language,
+	logger zerolog.Logger,
+) {
 
-	for i := 0; i < count; i++ {
+	logger.Info().
+		Int("worker_id", id).
+		Msg("worker started")
 
-		go func(workerID int) {
+	for job := range q.Jobs {
 
-			logger.Info().
-				Int("worker_id", workerID).
-				Msg("worker started")
+		metrics.IncrementActiveWorkers()
 
-			for job := range q.Jobs {
+		logger.Info().
+			Str("job_id", job.ID).
+			Int("worker_id", id).
+			Msg("processing job")
 
-				// Update status → running
-				q.Store.Set(job.ID, models.JobResult{
-					ID:     job.ID,
-					Status: models.JobRunning,
-				})
+		language := registry[job.Request.Language]
 
-				logger.Info().
-					Str("job_id", job.ID).
-					Int("worker_id", workerID).
-					Msg("processing job")
+		workspace, err := sandbox.CreateWorkspace()
+		if err != nil {
 
-				// Create isolated workspace
-				workspace, err := sandbox.CreateWorkspace()
-				if err != nil {
+			logger.Error().
+				Err(err).
+				Msg("failed to create workspace")
 
-					logger.Error().
-						Err(err).
-						Msg("failed to create workspace")
+			metrics.DecrementActiveWorkers()
+			continue
+		}
 
-					continue
-				}
+		sourcePath, err := sandbox.WriteSourceFile(
+			workspace,
+			language.Filename,
+			job.Request.Source,
+		)
 
-				defer sandbox.CleanupWorkspace(workspace)
+		if err != nil {
 
-				// Get language runtime config
-				language := q.Registry[job.Request.Language]
+			logger.Error().
+				Err(err).
+				Msg("failed to write source file")
 
-				// Write source file
-				_, err = sandbox.WriteSourceFile(
-					workspace,
-					language.Filename,
-					job.Request.Source,
-				)
+			sandbox.CleanupWorkspace(workspace)
 
-				if err != nil {
+			metrics.DecrementActiveWorkers()
+			continue
+		}
 
-					logger.Error().
-						Err(err).
-						Msg("failed to write source file")
+		allPassed := true
 
-					continue
-				}
+		testResults := []models.TestCaseResult{}
 
-				allPassed := true
+		var lastResult models.ExecutionResult
 
-				var testResults []models.TestCaseResult
+		for index, test := range job.Request.Tests {
 
-				// Execute ALL testcases
-				for index, test := range job.Request.Tests {
+			result := sandbox.ExecuteContainerized(
+				language,
+				workspace,
+				sourcePath,
+			)
 
-					result := sandbox.ExecuteContainerized(
-						language,
-						workspace,
-						test.Stdin,
-					)
+			metrics.AddExecutionTime(result.TimeMS)
 
-					passed := sandbox.OutputsMatch(
-						test.ExpectedStdout,
-						result.Stdout,
-					)
+			actual := strings.TrimSpace(result.Stdout)
+			expected := strings.TrimSpace(test.ExpectedStdout)
 
-					if !passed {
-						allPassed = false
-					}
+			passed := actual == expected && result.ExitCode == 0
 
-					testResult := models.TestCaseResult{
-						TestIndex: index,
-						Passed:    passed,
-						Expected:  test.ExpectedStdout,
-						Actual:    result.Stdout,
-						Stderr:    result.Stderr,
-						Error:     result.Error,
-						ExitCode:  result.ExitCode,
-						TimeMS:    result.TimeMS,
-					}
-
-					testResults = append(
-						testResults,
-						testResult,
-					)
-
-					logger.Info().
-						Str("job_id", job.ID).
-						Int("test_index", index).
-						Bool("passed", passed).
-						Str("expected", test.ExpectedStdout).
-						Str("actual", result.Stdout).
-						Str("stderr", result.Stderr).
-						Str("error", result.Error).
-						Int("exit_code", result.ExitCode).
-						Msg("testcase executed")
-				}
-
-				// Store final result
-				q.Store.Set(job.ID, models.JobResult{
-					ID:        job.ID,
-					Status:    models.JobCompleted,
-					Passed:    allPassed,
-					TestCases: testResults,
-				})
-
-				logger.Info().
-					Str("job_id", job.ID).
-					Bool("passed", allPassed).
-					Int("total_tests", len(testResults)).
-					Msg("job completed")
+			if !passed {
+				allPassed = false
 			}
 
-		}(i)
+			testResults = append(testResults, models.TestCaseResult{
+				TestIndex: index,
+				Passed:    passed,
+				Expected:  expected,
+				Actual:    actual,
+				Stderr:    result.Stderr,
+				Error:     result.Error,
+				ExitCode:  result.ExitCode,
+				TimeMS:    result.TimeMS,
+			})
+
+			logger.Info().
+				Str("job_id", job.ID).
+				Int("test_index", index).
+				Bool("passed", passed).
+				Str("expected", expected).
+				Str("actual", actual).
+				Str("stderr", result.Stderr).
+				Str("error", result.Error).
+				Int("exit_code", result.ExitCode).
+				Int64("time_ms", result.TimeMS).
+				Msg("testcase executed")
+
+			lastResult = result
+		}
+
+		if allPassed {
+			metrics.IncrementCompletedJobs()
+		} else {
+			metrics.IncrementFailedJobs()
+		}
+
+		q.Store.Set(job.ID, models.JobResult{
+			ID:        job.ID,
+			Status:    "completed",
+			Passed:    allPassed,
+			Result:    lastResult,
+			TestCases: testResults,
+		})
+
+		sandbox.CleanupWorkspace(workspace)
+
+		metrics.DecrementActiveWorkers()
+
+		logger.Info().
+			Str("job_id", job.ID).
+			Bool("passed", allPassed).
+			Int("total_tests", len(job.Request.Tests)).
+			Msg("job completed")
 	}
 }
