@@ -86,3 +86,46 @@ Suggested using a bounded queue with fixed worker pools instead of spawning unbo
 ### What we used / didn't use
 Used bounded worker pools to provide predictable concurrency and stable resource usage under load. Rejected unbounded goroutine execution because it could cause memory spikes and unstable behavior during heavy traffic.
 
+## 2026-05-24 · Designing async job execution architecture
+
+### Prompt
+Asked AI how to structure the execution system so HTTP requests return immediately while jobs continue processing asynchronously in background workers.
+
+### Response summary
+Suggested separating job submission from execution using queued workers and returning job IDs that can later be queried through a polling API.
+
+### What we used / didn't use
+Used asynchronous execution because code execution tasks can take several seconds and should not block HTTP request threads. Used job IDs and polling endpoints to support frontend integration and scalable execution workflows.
+
+## 2026-05-24 · Implementing concurrent-safe result storage
+
+### Prompt
+Asked AI how to safely store execution results shared across multiple concurrent worker goroutines.
+
+### Response summary
+Suggested using a mutex-protected in-memory store with sync.RWMutex to prevent concurrent map write panics while allowing safe parallel reads and writes.
+
+### What we used / didn't use
+Used RWMutex-protected maps because workers and HTTP handlers access shared execution results concurrently. Rejected unsynchronized maps because Go panics on concurrent map writes under load.
+
+## 2026-05-24 · Designing job lifecycle state tracking
+
+### Prompt
+Asked AI how to represent execution progress for asynchronous judge jobs.
+
+### Response summary
+Suggested defining explicit job lifecycle states such as queued, running, completed, and failed so clients can track execution progress through polling APIs.
+
+### What we used / didn't use
+Used explicit job state transitions to simplify frontend polling logic and improve observability of worker execution behavior.
+
+## 2026-05-24 · Building result polling API endpoints
+
+### Prompt
+Asked AI how online judge systems expose execution results after asynchronous processing finishes.
+
+### Response summary
+Suggested implementing GET endpoints that return execution status and stored results using job IDs returned during submission.
+
+### What we used / didn't use
+Used polling-based result retrieval because execution is asynchronous and frontend clients need a stable mechanism to retrieve outputs, pass/fail status, and execution metadata after workers complete processing.

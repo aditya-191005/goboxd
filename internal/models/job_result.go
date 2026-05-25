@@ -9,13 +9,24 @@ const (
 	JobFailed    JobStatus = "failed"
 )
 
+type TestCaseResult struct {
+	TestIndex int    `json:"test_index"`
+	Passed    bool   `json:"passed"`
+	Expected  string `json:"expected"`
+	Actual    string `json:"actual"`
+	Stderr    string `json:"stderr"`
+	Error     string `json:"error"`
+	ExitCode  int    `json:"exit_code"`
+}
+
 type JobResult struct {
-	ID        string          `json:"id"`
-	Status    JobStatus       `json:"status"`
-	Passed    bool            `json:"passed"`
-	Stdout    string          `json:"stdout"`
-	Stderr    string          `json:"stderr"`
-	ExitCode  int             `json:"exit_code"`
-	Error     string          `json:"error"`
-	Result    ExecutionResult `json:"result"`
+	ID        string           `json:"id"`
+	Status    JobStatus        `json:"status"`
+	Passed    bool             `json:"passed"`
+	Stdout    string           `json:"stdout"`
+	Stderr    string           `json:"stderr"`
+	ExitCode  int              `json:"exit_code"`
+	Error     string           `json:"error"`
+	Result    ExecutionResult  `json:"result"`
+	TestCases []TestCaseResult `json:"test_cases"`
 }

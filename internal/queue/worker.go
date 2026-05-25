@@ -41,7 +41,6 @@ func (q *Queue) StartWorkers(count int, logger zerolog.Logger) {
 					continue
 				}
 
-				// Cleanup workspace after execution
 				defer sandbox.CleanupWorkspace(workspace)
 
 				// Write source file
@@ -60,46 +59,64 @@ func (q *Queue) StartWorkers(count int, logger zerolog.Logger) {
 					continue
 				}
 
-				// Run first test case
-				test := job.Request.Tests[0]
+				allPassed := true
 
-				// Execute inside Docker sandbox
-				result := sandbox.ExecutePythonDocker(
-					workspace,
-					sourcePath,
-					test.Stdin,
-				)
+				var testResults []models.TestCaseResult
 
-				// Compare outputs
-				passed := sandbox.OutputsMatch(
-					test.ExpectedStdout,
-					result.Stdout,
-				)
+				// Execute ALL testcases
+				for index, test := range job.Request.Tests {
 
-				// Store completed result
+					result := sandbox.ExecutePythonDocker(
+						workspace,
+						sourcePath,
+						test.Stdin,
+					)
+
+					passed := sandbox.OutputsMatch(
+						test.ExpectedStdout,
+						result.Stdout,
+					)
+
+					if !passed {
+						allPassed = false
+					}
+
+					testResult := models.TestCaseResult{
+						TestIndex: index,
+						Passed:    passed,
+						Expected:  test.ExpectedStdout,
+						Actual:    result.Stdout,
+						Stderr:    result.Stderr,
+						Error:     result.Error,
+						ExitCode:  result.ExitCode,
+					}
+
+					testResults = append(
+						testResults,
+						testResult,
+					)
+
+					logger.Info().
+						Str("job_id", job.ID).
+						Int("test_index", index).
+						Bool("passed", passed).
+						Str("expected", test.ExpectedStdout).
+						Str("actual", result.Stdout).
+						Msg("testcase executed")
+				}
+
+				// Store final result
 				q.Store.Set(job.ID, models.JobResult{
-					ID:       job.ID,
-					Status:   models.JobCompleted,
-					Passed:   passed,
-					Stdout:   result.Stdout,
-					Stderr:   result.Stderr,
-					ExitCode: result.ExitCode,
-					Error:    result.Error,
-					Result:   result,
+					ID:        job.ID,
+					Status:    models.JobCompleted,
+					Passed:    allPassed,
+					TestCases: testResults,
 				})
 
 				logger.Info().
 					Str("job_id", job.ID).
-					Bool("passed", passed).
-					Str("expected", test.ExpectedStdout).
-					Str("actual", result.Stdout).
-					Str("stderr", result.Stderr).
-					Int("exit_code", result.ExitCode).
-					Msg("test execution completed")
-
-				logger.Info().
-					Str("job_id", job.ID).
-					Int("worker_id", workerID).
+					Bool("passed", allPassed).
+					Int("total_tests", len(testResults)).
 					Msg("job completed")
 			}
 

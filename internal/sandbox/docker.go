@@ -33,6 +33,7 @@ func ExecutePythonDocker(
 		"docker",
 		"run",
 		"--rm",
+		"-i",
 
 		// Disable networking
 		"--network",
@@ -62,7 +63,7 @@ func ExecutePythonDocker(
 		containerPath,
 	)
 
-	cmd.Stdin = strings.NewReader(stdin)
+	cmd.Stdin = strings.NewReader(stdin + "\n")
 
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
