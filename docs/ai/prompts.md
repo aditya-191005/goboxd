@@ -184,3 +184,92 @@ Suggested replacing hardcoded source filenames and execution functions with runt
 
 ### What we used / didn't use
 Used runtime-driven filenames and execution configuration to decouple worker logic from specific programming languages and improve maintainability of the execution pipeline.
+
+## 2026-05-25 · Integrating nsjail-based execution supervision
+
+### Prompt
+Asked AI how to improve sandbox isolation beyond Docker-only execution for the online judge infrastructure.
+
+### Response summary
+Suggested integrating nsjail as an additional execution supervision layer inside Docker containers to provide stronger sandbox process control, timeout enforcement, and execution isolation.
+
+### What we used / didn't use
+Used nsjail as a secondary sandbox supervision layer on top of Docker isolation. Retained Docker resource limits and network isolation while adding nsjail-controlled execution flow.
+
+## 2026-05-25 · Designing compatibility-mode sandboxing for Docker Desktop
+
+### Prompt
+Asked AI how to resolve namespace creation failures while running nsjail inside Docker Desktop on Windows.
+
+### Response summary
+Suggested disabling unsupported namespace cloning features because Docker Desktop restricts nested Linux namespace creation inside containers.
+
+### What we used / didn't use
+Used compatibility-mode nsjail configuration with disabled namespace cloning flags to adapt sandbox behavior to Windows Docker Desktop kernel limitations while preserving execution supervision and timeout controls.
+
+## 2026-05-25 · Hardening sandbox execution configuration
+
+### Prompt
+Asked AI how to securely configure nsjail runtime execution for multiple programming language runtimes.
+
+### Response summary
+Suggested using explicit runtime command configuration through YAML-defined execution pipelines and absolute executable paths to avoid dependency on inherited environment variables.
+
+### What we used / didn't use
+Used absolute runtime executable paths and explicit runtime configuration because hardened sandbox environments should not depend on inherited PATH variables.
+
+## 2026-05-25 · Resolving sandbox workspace path issues
+
+### Prompt
+Asked AI how to fix runtime failures caused by missing source file paths inside nsjail execution contexts.
+
+### Response summary
+Suggested switching to absolute workspace source file paths because nsjail compatibility mode does not reliably inherit container working directories.
+
+### What we used / didn't use
+Used explicit absolute workspace paths for source file execution to ensure deterministic runtime behavior inside restricted sandbox execution environments.
+
+## 2026-05-25 · Multi-layer sandbox architecture design
+
+### Prompt
+Asked AI how to structure a secure execution pipeline for untrusted user code execution.
+
+### Response summary
+Suggested layering Docker isolation, resource limits, execution timeouts, workspace isolation, and nsjail execution supervision into a single execution architecture.
+
+### What we used / didn't use
+Used a layered sandbox architecture combining Docker resource isolation with nsjail execution supervision to improve execution safety and infrastructure robustness.
+
+## 2026-05-25 · Sandbox debugging and observability improvements
+
+### Prompt
+Asked AI how to debug sandbox execution failures occurring inside nested execution environments.
+
+### Response summary
+Suggested extending worker execution logging with stderr output, exit codes, and execution error propagation to improve sandbox observability during runtime failures.
+
+### What we used / didn't use
+Used detailed structured execution logging to diagnose namespace failures, runtime path issues, and sandbox execution errors during infrastructure hardening.
+
+## 2026-05-25 · Designing concurrent execution stress testing
+
+### Prompt
+Asked AI how to validate scalability and concurrency behavior of the async online judge infrastructure.
+
+### Response summary
+Suggested implementing a PowerShell-based concurrent stress test that submits multiple asynchronous judge requests simultaneously to evaluate queue buffering and worker pool stability.
+
+### What we used / didn't use
+Used concurrent background job execution to simulate real-world multi-user judge traffic and validate bounded worker concurrency behavior.
+
+## 2026-05-25 · Benchmarking async worker pool architecture
+
+### Prompt
+Asked AI how to benchmark the queue-based execution architecture after implementing async job processing and sandbox isolation.
+
+### Response summary
+Suggested observing worker distribution behavior, concurrent execution stability, and queue responsiveness during simultaneous submission load testing.
+
+### What we used / didn't use
+Used concurrent stress testing to validate worker pool scheduling, queue buffering behavior, and async API responsiveness under load.
+

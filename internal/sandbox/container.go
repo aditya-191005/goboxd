@@ -40,15 +40,25 @@ func ExecuteContainerized(
 		"--cpus",
 		"1",
 
+		"--pids-limit",
+		"64",
+
+		"--read-only",
+
+		"--security-opt",
+		"no-new-privileges",
+
+		"--tmpfs",
+		"/tmp:rw,noexec,nosuid,size=16m",
+
 		"-v",
-		filepath.Clean(workspace) + ":/workspace",
+		filepath.Clean(workspace) + ":/workspace:rw",
 
 		"-w",
 		"/workspace",
 
 		language.Image,
 	}
-
 	args = append(args, language.Run...)
 
 	cmd := exec.CommandContext(
