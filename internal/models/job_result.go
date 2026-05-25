@@ -17,6 +17,7 @@ type TestCaseResult struct {
 	Stderr    string `json:"stderr"`
 	Error     string `json:"error"`
 	ExitCode  int    `json:"exit_code"`
+	TimeMS    int64   `json:"time_ms"`
 }
 
 type JobResult struct {
@@ -29,4 +30,5 @@ type JobResult struct {
 	Error     string           `json:"error"`
 	Result    ExecutionResult  `json:"result"`
 	TestCases []TestCaseResult `json:"test_cases"`
+	
 }

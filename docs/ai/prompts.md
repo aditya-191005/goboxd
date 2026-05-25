@@ -129,3 +129,58 @@ Suggested implementing GET endpoints that return execution status and stored res
 
 ### What we used / didn't use
 Used polling-based result retrieval because execution is asynchronous and frontend clients need a stable mechanism to retrieve outputs, pass/fail status, and execution metadata after workers complete processing.
+
+## 2026-05-25 · Designing generic runtime abstraction
+
+### Prompt
+Asked AI how to redesign the execution engine so the sandbox can support multiple programming languages without hardcoding runtime-specific execution logic.
+
+### Response summary
+Suggested moving runtime configuration into YAML-based language definitions containing container image names, source filenames, and execution commands. Suggested implementing a generic container executor driven entirely by runtime configuration.
+
+### What we used / didn't use
+Used config-driven runtime definitions because adding new languages should not require modifying core execution logic. Rejected hardcoded Python-only execution because it does not scale cleanly for multi-language judge systems.
+
+## 2026-05-25 · Implementing language runtime registry architecture
+
+### Prompt
+Asked AI how to efficiently manage runtime configurations for multiple supported languages inside the execution platform.
+
+### Response summary
+Suggested building an in-memory language registry loaded during server startup to allow workers and HTTP handlers to access runtime configuration dynamically.
+
+### What we used / didn't use
+Used a centralized runtime registry to simplify runtime lookup during execution and avoid repeatedly loading configuration files during request handling.
+
+## 2026-05-25 · Building generic containerized execution engine
+
+### Prompt
+Asked AI how to remove language-specific Docker execution logic and replace it with a reusable execution engine.
+
+### Response summary
+Suggested implementing a generic container execution function that receives runtime configuration objects containing image names and execution commands.
+
+### What we used / didn't use
+Used a reusable container execution pipeline because execution behavior should be configurable through runtime metadata instead of duplicated across language-specific functions.
+
+## 2026-05-25 · Multi-language runtime integration
+
+### Prompt
+Asked AI how to validate that the runtime abstraction layer correctly supports multiple execution environments.
+
+### Response summary
+Suggested integrating both Python and Node.js runtimes using identical execution infrastructure driven entirely through runtime configuration.
+
+### What we used / didn't use
+Used identical container execution infrastructure for both Python and Node.js runtimes to validate that the architecture is language-agnostic and extensible.
+
+## 2026-05-25 · Refactoring worker execution flow for runtime abstraction
+
+### Prompt
+Asked AI how to redesign worker execution logic after introducing configurable runtime definitions.
+
+### Response summary
+Suggested replacing hardcoded source filenames and execution functions with runtime metadata retrieved dynamically from the language registry.
+
+### What we used / didn't use
+Used runtime-driven filenames and execution configuration to decouple worker logic from specific programming languages and improve maintainability of the execution pipeline.

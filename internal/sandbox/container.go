@@ -76,11 +76,15 @@ func ExecuteContainerized(
 		},
 	)
 
+	start := time.Now()
+
 	err := cmd.Run()
 
+	duration := time.Since(start)
 	result := models.ExecutionResult{
 		Stdout: stdout.String(),
 		Stderr: stderr.String(),
+		TimeMS: duration.Milliseconds(),
 	}
 
 	if err == io.EOF {

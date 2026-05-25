@@ -2,21 +2,49 @@ languages:
   py3:
     name: Python 3
 
-    image: python:3.12-alpine
+    image: goboxd-sandbox
 
     filename: solution.py
 
     run:
-      - python
-      - solution.py
+      - nsjail
+      - --quiet
+      - --mode
+      - o
+      - --time_limit
+      - "5"
+      - --disable_clone_newnet
+      - --disable_clone_newuser
+      - --disable_clone_newns
+      - --disable_clone_newpid
+      - --disable_clone_newcgroup
+      - --disable_clone_newuts
+      - --disable_clone_newipc
+      - --
+      - /usr/bin/python3
+      - /workspace/solution.py
 
   node:
     name: Node.js
 
-    image: node:20-alpine
+    image: goboxd-sandbox
 
     filename: solution.js
 
     run:
-      - node
-      - solution.js
+      - nsjail
+      - --quiet
+      - --mode
+      - o
+      - --time_limit
+      - "5"
+      - --disable_clone_newnet
+      - --disable_clone_newuser
+      - --disable_clone_newns
+      - --disable_clone_newpid
+      - --disable_clone_newcgroup
+      - --disable_clone_newuts
+      - --disable_clone_newipc
+      - --
+      - /usr/bin/node
+      - /workspace/solution.py

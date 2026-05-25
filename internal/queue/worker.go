@@ -92,6 +92,7 @@ func (q *Queue) StartWorkers(count int, logger zerolog.Logger) {
 						Stderr:    result.Stderr,
 						Error:     result.Error,
 						ExitCode:  result.ExitCode,
+						TimeMS:    result.TimeMS,
 					}
 
 					testResults = append(
@@ -105,6 +106,9 @@ func (q *Queue) StartWorkers(count int, logger zerolog.Logger) {
 						Bool("passed", passed).
 						Str("expected", test.ExpectedStdout).
 						Str("actual", result.Stdout).
+						Str("stderr", result.Stderr).
+						Str("error", result.Error).
+						Int("exit_code", result.ExitCode).
 						Msg("testcase executed")
 				}
 
