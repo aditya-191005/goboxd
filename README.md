@@ -318,6 +318,23 @@ go test -v ./tests/...
 
 ---
 
+## 📚 Detailed Documentation
+
+For a deeper dive into the architecture and capabilities of `goboxd`, please review our extended documentation:
+
+* [API Reference](docs/api.md)
+* [Architecture Detail](docs/architecture.md)
+* [Security Hardening](docs/security.md)
+* [Performance Benchmarks](docs/benchmarks.md)
+* [AI Usage Disclosure](docs/ai/prompts.md)
+
+### Architecture Diagrams
+* [Execution Flow](docs/diagrams/execution-flow.md)
+* [Observability Pipeline](docs/diagrams/observability.md)
+* [Layered Security Model](docs/diagrams/security-model.md)
+
+---
+
 ## 🔮 Future Roadmap
 
 * **WebAssembly (WASM) Sandbox Integration**: Supporting wasm runtimes for faster sub-millisecond execution times without container initialization overheads.

@@ -1,40 +1,26 @@
-# goboxd Architecture
+# System Architecture
 
-## Overview
+`goboxd` is a scalable, isolated, asynchronous code execution platform designed to evaluate untrusted code against test cases securely.
 
-goboxd is a secure asynchronous online judge infrastructure for executing untrusted user code inside isolated sandbox environments.
+## Core Components
 
-The system combines:
+1. **API Router (`internal/api`)**
+   The entrypoint for all incoming requests. Accepts code submissions, validates request payloads, and enqueues jobs. Exposes a REST interface for clients to submit jobs and poll for results.
 
-- Go worker-pool concurrency
-- Queue-based async execution
-- Docker sandbox isolation
-- nsjail execution supervision
-- Runtime telemetry
-- Live observability dashboard
-- Multi-language runtime support
+2. **Job Queue (`internal/queue`)**
+   A buffered channel-backed queue that connects the API layer to the worker pool. Submissions are pushed here to detach long-running executions from HTTP request threads.
 
----
+3. **Worker Pool (`internal/queue/worker.go`)**
+   A pool of concurrent goroutines that consume jobs from the queue. Each worker handles the complete lifecycle of a job:
+   - Creating a temporary, isolated workspace on disk.
+   - Writing the user's source code.
+   - Dispatching a compile container (if applicable).
+   - Dispatching run containers for each test case.
+   - Evaluating output and determining the final `JobStatus`.
+   - Cleaning up the workspace immediately after completion.
 
-# High-Level Architecture
+4. **Result Store (`internal/store`)**
+   A thread-safe, concurrent map implementation used to persist job states. Workers update job states, and the API queries this store to serve results back to clients.
 
-```text
-Client
-   ↓
-HTTP API
-   ↓
-Async Job Queue
-   ↓
-Worker Pool
-   ↓
-Docker Sandbox
-   ↓
-nsjail Supervision
-   ↓
-Language Runtime
-   ↓
-Testcase Judge Engine
-   ↓
-Result Store
-   ↓
-Metrics + Dashboard
+5. **Sandbox Runtime (`internal/sandbox`)**
+   The execution engine that interfaces with the host's Docker daemon. Constructs secure execution boundaries by spawning tightly constrained, ephemeral Docker containers (and nested `nsjail` limits) for both compilation and runtime execution.
