@@ -1,0 +1,10 @@
+{
+  "language": "py3",
+  "source": "import os; os.system('mount')",
+  "tests": [
+    {
+      "stdin": "",
+      "expected_stdout": ""
+    }
+  ]
+}

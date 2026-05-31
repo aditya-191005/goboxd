@@ -283,3 +283,25 @@ Suggested adding readonly filesystem enforcement, PID limits, no-new-privileges,
 
 ### What we used / didn't use
 Used readonly filesystem mode, PID limits, tmpfs isolation, and no-new-privileges. Initially attempted full Linux capability dropping, but removed it after identifying compatibility conflicts with nsjail process security initialization.
+
+## 2026-05-25 · Adding infrastructure observability and runtime metrics
+
+### Prompt
+Asked AI how to add production-style observability to the async online judge infrastructure.
+
+### Response summary
+Suggested implementing atomic metrics counters, execution timing telemetry, queue visibility metrics, worker activity tracking, and a dedicated metrics API endpoint for operational monitoring.
+
+### What we used / didn't use
+Used concurrent-safe atomic counters and a metrics endpoint to expose runtime telemetry including queue size, worker activity, execution timing, and job success/failure statistics.
+
+## 2026-05-25 · Building live infrastructure dashboard
+
+### Prompt
+Asked AI how to visualize runtime telemetry and infrastructure observability metrics for the online judge system.
+
+### Response summary
+Suggested building a lightweight real-time dashboard powered by the existing metrics API endpoint to display queue state, worker activity, execution timing, and job counters.
+
+### What we used / didn't use
+Used a lightweight HTML + JavaScript dashboard with periodic metrics polling to visualize live infrastructure telemetry during stress testing and async execution.

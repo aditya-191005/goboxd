@@ -3,6 +3,7 @@ package sandbox
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"os/exec"
 	"path/filepath"
@@ -13,18 +14,24 @@ import (
 	"github.com/aditya-191005/goboxd/internal/models"
 )
 
-func ExecuteContainerized(
-	language config.Language,
+func buildDockerArgs(
 	workspace string,
-	stdin string,
-) models.ExecutionResult {
+	image string,
+	command []string,
+	limits *models.Limits,
+) []string {
 
-	ctx, cancel := context.WithTimeout(
-		context.Background(),
-		5*time.Second,
-	)
+	memLimit := "128m"
+	pidsLimit := "64"
 
-	defer cancel()
+	if limits != nil {
+		if limits.MemoryKB > 0 {
+			memLimit = fmt.Sprintf("%dk", limits.MemoryKB)
+		}
+		if limits.MaxProcesses > 0 {
+			pidsLimit = fmt.Sprintf("%d", limits.MaxProcesses)
+		}
+	}
 
 	args := []string{
 		"run",
@@ -35,15 +42,20 @@ func ExecuteContainerized(
 		"none",
 
 		"--memory",
-		"128m",
+		memLimit,
 
 		"--cpus",
 		"1",
 
 		"--pids-limit",
-		"64",
+		pidsLimit,
 
 		"--read-only",
+
+		"--cap-drop=ALL",
+		"--cap-add=SETUID",
+		"--cap-add=SETGID",
+		"--cap-add=SETPCAP",
 
 		"--security-opt",
 		"no-new-privileges",
@@ -57,9 +69,40 @@ func ExecuteContainerized(
 		"-w",
 		"/workspace",
 
-		language.Image,
+		image,
 	}
-	args = append(args, language.Run...)
+
+	args = append(args, command...)
+
+	return args
+}
+
+func runDockerCommand(
+	workspace string,
+	image string,
+	command []string,
+	stdin string,
+	timeout time.Duration,
+	limits *models.Limits,
+) models.ExecutionResult {
+
+	if limits != nil && limits.WallTimeS > 0 {
+		timeout = time.Duration(limits.WallTimeS) * time.Second
+	}
+
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		timeout,
+	)
+
+	defer cancel()
+
+	args := buildDockerArgs(
+		workspace,
+		image,
+		command,
+		limits,
+	)
 
 	cmd := exec.CommandContext(
 		ctx,
@@ -67,34 +110,42 @@ func ExecuteContainerized(
 		args...,
 	)
 
-	cmd.Stdin = strings.NewReader(stdin + "\n")
+	cmd.Stdin = strings.NewReader(stdin)
 
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 
-	cmd.Stdout = io.MultiWriter(
-		&LimitedWriter{
-			W: &stdout,
-			N: MaxOutputSize,
-		},
-	)
+	stdoutWriter := &LimitedWriter{
+		W: &stdout,
+		N: MaxOutputSize,
+	}
 
-	cmd.Stderr = io.MultiWriter(
-		&LimitedWriter{
-			W: &stderr,
-			N: MaxOutputSize,
-		},
-	)
+	stderrWriter := &LimitedWriter{
+		W: &stderr,
+		N: MaxOutputSize,
+	}
+
+	cmd.Stdout = io.MultiWriter(stdoutWriter)
+	cmd.Stderr = io.MultiWriter(stderrWriter)
 
 	start := time.Now()
 
 	err := cmd.Run()
 
 	duration := time.Since(start)
+
 	result := models.ExecutionResult{
 		Stdout: stdout.String(),
 		Stderr: stderr.String(),
 		TimeMS: duration.Milliseconds(),
+	}
+
+	if stdoutWriter.N <= 0 || stderrWriter.N <= 0 {
+
+		result.Error = "output limit exceeded"
+		result.ExitCode = -2
+
+		return result
 	}
 
 	if err == io.EOF {
@@ -127,4 +178,42 @@ func ExecuteContainerized(
 	result.ExitCode = 0
 
 	return result
+}
+
+func CompileContainerized(
+	language config.Language,
+	workspace string,
+) models.ExecutionResult {
+
+	if len(language.Compile) == 0 {
+
+		return models.ExecutionResult{
+			ExitCode: 0,
+		}
+	}
+
+	return runDockerCommand(
+		workspace,
+		language.Image,
+		language.Compile,
+		"",
+		10*time.Second,
+		language.Limits,
+	)
+}
+
+func ExecuteContainerized(
+	language config.Language,
+	workspace string,
+	stdin string,
+) models.ExecutionResult {
+
+	return runDockerCommand(
+		workspace,
+		language.Image,
+		language.Run,
+		stdin,
+		5*time.Second,
+		language.Limits,
+	)
 }

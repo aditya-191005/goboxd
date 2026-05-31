@@ -1,13 +1,13 @@
 package api
 
 type RunRequest struct {
-	Language         string      `json:"language"`
-	Source           string      `json:"source"`
-	SourceFilename   string      `json:"source_filename"`
-	ArtifactFilename string      `json:"artifact_filename"`
+	Language         string       `json:"language"`
+	Source           string       `json:"source"`
+	SourceFilename   string       `json:"source_filename"`
+	ArtifactFilename string       `json:"artifact_filename"`
 	Build            *PhaseConfig `json:"build"`
 	Run              *PhaseConfig `json:"run"`
-	Tests            []TestCase  `json:"tests"`
+	Tests            []TestCase   `json:"tests"`
 }
 
 type PhaseConfig struct {
@@ -16,8 +16,8 @@ type PhaseConfig struct {
 }
 
 type Limits struct {
-	WallTimeS   int `json:"wall_time_s"`
-	MemoryKB    int `json:"memory_kb"`
+	WallTimeS    int `json:"wall_time_s"`
+	MemoryKB     int `json:"memory_kb"`
 	MaxProcesses int `json:"max_processes"`
 }
 

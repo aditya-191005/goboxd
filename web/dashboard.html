@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>goboxd Dashboard</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+      margin: 0;
+      padding: 30px;
+    }
+
+    h1 {
+      margin-bottom: 30px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: #1e293b;
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    .label {
+      color: #94a3b8;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    .value {
+      font-size: 36px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>goboxd Infrastructure Dashboard</h1>
+
+  <div class="grid">
+
+    <div class="card">
+      <div class="label">Total Jobs</div>
+      <div class="value" id="jobs_total">0</div>
+    </div>
+
+    <div class="card">
+      <div class="label">Completed Jobs</div>
+      <div class="value" id="jobs_completed">0</div>
+    </div>
+
+    <div class="card">
+      <div class="label">Failed Jobs</div>
+      <div class="value" id="jobs_failed">0</div>
+    </div>
+
+    <div class="card">
+      <div class="label">Active Workers</div>
+      <div class="value" id="active_workers">0</div>
+    </div>
+
+    <div class="card">
+      <div class="label">Queue Size</div>
+      <div class="value" id="queue_size">0</div>
+    </div>
+
+    <div class="card">
+      <div class="label">Avg Execution (ms)</div>
+      <div class="value" id="avg_execution_ms">0</div>
+    </div>
+
+  </div>
+
+  <script>
+
+    async function loadMetrics() {
+
+      try {
+
+        const response = await fetch("http://localhost:8080/metrics")
+
+        const data = await response.json()
+
+        document.getElementById("jobs_total").innerText = data.jobs_total
+        document.getElementById("jobs_completed").innerText = data.jobs_completed
+        document.getElementById("jobs_failed").innerText = data.jobs_failed
+        document.getElementById("active_workers").innerText = data.active_workers
+        document.getElementById("queue_size").innerText = data.queue_size
+        document.getElementById("avg_execution_ms").innerText = data.avg_execution_ms
+
+      } catch (err) {
+
+        console.error(err)
+      }
+    }
+
+    loadMetrics()
+
+    setInterval(loadMetrics, 2000)
+
+  </script>
+
+</body>
+</html>

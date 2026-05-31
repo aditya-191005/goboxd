@@ -11,7 +11,7 @@ type RunRequest struct {
 }
 
 type PhaseConfig struct {
-	Limits *Limits `json:"limits"`
+	Limits *Limits  `json:"limits"`
 	Flags  []string `json:"flags"`
 }
 

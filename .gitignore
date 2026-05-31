@@ -1,0 +1,21 @@
+# Compiled binaries
+goboxd
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# OS caches
+.DS_Store
+Thumbs.db
+
+# Test caches & coverage
+*.out
+*.test
+*.prof
+
+# Sibling workspaces (local temp run caches)
+goboxd-*
+tmp/

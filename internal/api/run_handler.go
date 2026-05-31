@@ -5,10 +5,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/aditya-191005/goboxd/internal/metrics"
 	"github.com/aditya-191005/goboxd/internal/models"
 	"github.com/aditya-191005/goboxd/internal/validation"
+	"github.com/google/uuid"
 )
 
 func RunHandler(ctx *AppContext) http.HandlerFunc {
@@ -18,7 +18,7 @@ func RunHandler(ctx *AppContext) http.HandlerFunc {
 		var req models.RunRequest
 
 		// Parse JSON request
-		
+
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 
 			WriteError(

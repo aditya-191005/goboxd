@@ -3,14 +3,20 @@ package config
 import (
 	"os"
 
+	"github.com/aditya-191005/goboxd/internal/models"
 	"gopkg.in/yaml.v3"
 )
 
 type Language struct {
-	Name     string   `yaml:"name"`
-	Image    string   `yaml:"image"`
-	Filename string   `yaml:"filename"`
-	Run      []string `yaml:"run"`
+	Name     string `yaml:"name"`
+	Image    string `yaml:"image"`
+	Filename string `yaml:"filename"`
+
+	Compile []string `yaml:"compile"`
+	Run     []string `yaml:"run"`
+
+	// Dynamically assigned during queue worker job processing
+	Limits *models.Limits
 }
 
 type Config struct {

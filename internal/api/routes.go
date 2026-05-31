@@ -10,14 +10,22 @@ func Routes(ctx *AppContext) http.Handler {
 
 	r := chi.NewRouter()
 
-	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
-		WriteJSON(w, http.StatusOK, map[string]string{
-			"status": "ok",
-		})
-	})
+	// Health endpoints
+	r.Get("/healthz", HealthHandler())
+	r.Get("/readyz", ReadyzHandler(ctx))
+	r.Get("/info", InfoHandler(ctx))
 
+	// Judge endpoints
 	r.Post("/run", RunHandler(ctx))
 	r.Get("/jobs/{id}", JobHandler(ctx))
+
+	// Metrics
 	r.Get("/metrics", MetricsHandler(ctx))
+
+	// Dashboard/static frontend
+	fileServer := http.FileServer(http.Dir("./web"))
+
+	r.Handle("/*", http.StripPrefix("/", fileServer))
+
 	return r
 }

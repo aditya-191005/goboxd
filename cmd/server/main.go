@@ -2,10 +2,12 @@ package main
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/aditya-191005/goboxd/internal/api"
 	"github.com/aditya-191005/goboxd/internal/config"
 	"github.com/aditya-191005/goboxd/internal/queue"
+	"github.com/aditya-191005/goboxd/internal/sandbox"
 	"github.com/aditya-191005/goboxd/internal/store"
 	"github.com/aditya-191005/goboxd/internal/util"
 )
@@ -13,6 +15,12 @@ import (
 func main() {
 
 	logger := util.NewLogger()
+
+	// Cleanup stale workspaces from previous crashes/restarts
+	sandbox.CleanupStaleWorkspaces(1 * time.Hour)
+
+	logger.Info().
+		Msg("stale workspace cleanup completed")
 
 	// Load configuration
 	cfg, err := config.LoadConfig("configs/languages.yaml")
@@ -38,10 +46,10 @@ func main() {
 
 	// Start workers
 	for i := 0; i < 4; i++ {
+
 		go queue.StartWorker(
 			i,
 			jobQueue,
-			registry,
 			logger,
 		)
 	}

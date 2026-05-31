@@ -1,4 +1,5 @@
 languages:
+
   py3:
     name: Python 3
 
@@ -20,6 +21,16 @@ languages:
       - --disable_clone_newcgroup
       - --disable_clone_newuts
       - --disable_clone_newipc
+      - --rlimit_as
+      - "512"
+      - --rlimit_cpu
+      - "5"
+      - --rlimit_fsize
+      - "16"
+      - --rlimit_nproc
+      - "64"
+      - --rlimit_core
+      - "0"
       - --
       - /usr/bin/python3
       - /workspace/solution.py
@@ -27,9 +38,26 @@ languages:
   node:
     name: Node.js
 
-    image: goboxd-sandbox
+    image: node:18-alpine
 
     filename: solution.js
+
+    run:
+      - node
+      - solution.js
+
+  cpp:
+    name: C++
+
+    image: goboxd-sandbox
+
+    filename: solution.cpp
+
+    compile:
+      - /usr/bin/g++
+      - /workspace/solution.cpp
+      - -o
+      - /workspace/program
 
     run:
       - nsjail
@@ -45,6 +73,15 @@ languages:
       - --disable_clone_newcgroup
       - --disable_clone_newuts
       - --disable_clone_newipc
+      - --rlimit_as
+      - "512"
+      - --rlimit_cpu
+      - "5"
+      - --rlimit_fsize
+      - "16"
+      - --rlimit_nproc
+      - "64"
+      - --rlimit_core
+      - "0"
       - --
-      - /usr/bin/node
-      - /workspace/solution.py
+      - /workspace/program
